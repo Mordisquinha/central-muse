@@ -15,7 +15,6 @@ public static class Avisos
     /// O Windows só mostra notificação de quem tem nome e ícone registrados.
     public static void Registrar()
     {
-        SetCurrentProcessExplicitAppUserModelID(Identidade);
         using var k = Registry.CurrentUser.CreateSubKey($@"Software\Classes\AppUserModelId\{Identidade}");
         k.SetValue("DisplayName", "Central Muse");
         k.SetValue("IconUri", Path.Combine(AppContext.BaseDirectory, "casca", "icone.png"));
@@ -53,6 +52,4 @@ public static class Avisos
         // Windows sem serviço de notificações (algumas edições corporativas).
         catch (Exception e) when (e is COMException or UnauthorizedAccessException or InvalidOperationException) { return false; }
     }
-
-    [DllImport("shell32.dll")] private static extern int SetCurrentProcessExplicitAppUserModelID([MarshalAs(UnmanagedType.LPWStr)] string id);
 }

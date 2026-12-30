@@ -82,7 +82,7 @@ public sealed partial class Atualizador(string origem, string atual, string past
     public static void Instalar(string instalador)
     {
         if (!Vigia.Instalado) throw new Falha("Esta cópia não foi instalada. Baixe o instalador na página do projeto.");
-        Process.Start(new ProcessStartInfo(instalador, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /REABRIR=1") { UseShellExecute = false })?.Dispose();
+        Process.Start(new ProcessStartInfo(instalador, "/S /REABRIR=1") { UseShellExecute = false })?.Dispose();
     }
 
     /// `null` é "não há versão nova". 404 é "nada publicado".

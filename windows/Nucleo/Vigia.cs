@@ -10,7 +10,7 @@ public static class Vigia
     public const string Argumento = "--verificar", Tarefa = "CentralMuse.Versoes";
 
     /// O desinstalador só existe ao lado de um app instalado.
-    public static bool Instalado => File.Exists(Path.Combine(AppContext.BaseDirectory, "unins000.exe"));
+    public static bool Instalado => File.Exists(Path.Combine(AppContext.BaseDirectory, "Desinstalar.exe"));
 
     public static string Receita(string programa, DateTime inicio) => $"""
         <?xml version="1.0" encoding="UTF-16"?>
