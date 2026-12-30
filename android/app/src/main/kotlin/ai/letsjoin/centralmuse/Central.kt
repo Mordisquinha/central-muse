@@ -78,7 +78,25 @@ class Central(private val tela: Activity, private val livro: LivroDeContas = Liv
 
     // ---------- Contas ----------
 
-    fun adicionar(nome: String, cor: Cor): Conta {
+    /** Um toque: entra um agente com a próxima cor livre e abre o login. O nome vem do Muse depois. */
+    fun adicionarAgente() {
+        val cor = Cor.entries.firstOrNull { c -> contas.none { it.cor == c } } ?: Cor.entries[contas.size % Cor.entries.size]
+        abrirConta(adicionar(cor = cor).id)
+    }
+
+    fun adotarNomes() {
+        var mudou = false
+        contas.indices.forEach { i ->
+            val nome = sessoes[contas[i].id]?.nomeNoMuse
+            if (nome != null && nome != contas[i].nome) {
+                contas[i] = contas[i].copy(nome = nome)
+                mudou = true
+            }
+        }
+        if (mudou) gravar()
+    }
+
+    fun adicionar(nome: String = SEM_NOME, cor: Cor): Conta {
         val conta = Conta(nome = nome, cor = cor)
         contas += conta
         ligar(conta)
@@ -97,7 +115,7 @@ class Central(private val tela: Activity, private val livro: LivroDeContas = Liv
     /** Tira a conta do app e apaga o login deste aparelho. Não mexe na conta na Meta. */
     fun remover(id: String) {
         if (aberta == id) abrirConta(null)
-        sessoes.remove(id)?.pausar()
+        sessoes.remove(id)?.run { pausar(); apagarAvatar() }
         contas.removeAll { it.id == id }
         entregas.remove(id)
         foraDoDisparo.remove(id)
@@ -123,6 +141,18 @@ class Central(private val tela: Activity, private val livro: LivroDeContas = Liv
         try { livro.gravar(contas) } catch (e: Exception) { aviso = "Não consegui salvar a lista de contas." }
     }
 
+    fun mover(id: String, passo: Int) {
+        val i = contas.indexOfFirst { it.id == id }
+        val para = i + passo
+        if (i < 0 || para !in contas.indices) return
+        contas.add(para, contas.removeAt(i))
+        gravar()
+    }
+
+    fun limparEntregas() {
+        if (!disparando && entregas.values.all { it.texto == Sessao.ENVIADO }) entregas.clear()
+    }
+
     fun encerrar() = sessoes.values.forEach { it.pausar() }
 
     // ---------- Leitura ----------
@@ -134,6 +164,7 @@ class Central(private val tela: Activity, private val livro: LivroDeContas = Liv
             // Cada página é lida por conta própria: uma travada não segura as outras.
             sessoes.values.forEach { if (leitura) launch { it.ler() } else it.esquecerLeitura() }
             delay(1500)
+            adotarNomes()
         }
         @Suppress("UNREACHABLE_CODE") error("nunca chega aqui")
     }

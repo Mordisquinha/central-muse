@@ -1,11 +1,14 @@
 package ai.letsjoin.centralmuse
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Message
+import android.util.Base64
+import android.webkit.PermissionRequest
 import android.view.View
 import android.view.ViewGroup.LayoutParams
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -25,6 +28,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.json.JSONTokener
+import java.io.File
 import kotlin.coroutines.resume
 
 /** Uma conta aberta: página oficial do Muse num perfil web só dela. Tudo roda na thread principal. */
@@ -39,9 +43,24 @@ class Sessao(val id: String, private val tela: Activity, private val endereco: E
     var janelaExtra by mutableStateOf<WebView?>(null)
         private set
     var escolherArquivo: ((Intent, ValueCallback<Array<Uri>>) -> Unit)? = null
+    var pedirPermissoes: ((Array<String>, (Boolean) -> Unit) -> Unit)? = null
+    /** Último avatar visto deste agente, guardado para aparecer já na abertura. */
+    var avatar by mutableStateOf<File?>(null)
+        private set
+    /** O nome do agente, como o Muse o escreve. */
+    var nomeNoMuse: String? = null
+        private set
+    /** Quando cada pedido apareceu pela primeira vez. */
+    val vistoEm = mutableMapOf<String, Long>()
+    private var avatarNaPagina: String? = null
+    private val pastaDeAvatares = File(tela.filesDir, "avatares")
 
     private var lendo = false
     private val fonte by lazy { tela.assets.open("ponte.js").bufferedReader().readText().trim() }
+
+    init {
+        avatar = arquivosDeAvatar().firstOrNull()
+    }
 
     fun abrir() {
         if (pagina != null) return
@@ -73,6 +92,8 @@ class Sessao(val id: String, private val tela: Activity, private val endereco: E
         WebViewCompat.setProfile(this, perfil(this@Sessao.id))
         layoutParams = LayoutParams(MATCH_PARENT, MATCH_PARENT)
         settings.javaScriptEnabled = true
+        // O avatar do Muse é um vídeo mudo em loop: sem isto ele só começaria depois de um toque.
+        settings.mediaPlaybackRequiresUserGesture = false
         settings.domStorageEnabled = true
         settings.setSupportMultipleWindows(true)
         settings.allowFileAccess = false
@@ -96,6 +117,10 @@ class Sessao(val id: String, private val tela: Activity, private val endereco: E
             val leitura = chamar("JSON.stringify(p.estado())")?.let { runCatching { Leitura.de(it) }.getOrNull() } ?: return
             if (pagina !== web) return
             pedidos = leitura.pedidos
+            leitura.nome?.let { nomeNoMuse = it }
+            pedidos.forEach { vistoEm.getOrPut(it.id) { System.currentTimeMillis() } }
+            atualizarAvatar(leitura.avatar)
+            if (pagina !== web) return
             situacao = when (leitura.situacao) {
                 "entrar" -> Situacao.ENTRAR
                 "pronto" -> Situacao.PRONTO
@@ -105,6 +130,41 @@ class Sessao(val id: String, private val tela: Activity, private val endereco: E
         } finally {
             lendo = false
         }
+    }
+
+    // ---------- Avatar ----------
+
+    private fun arquivosDeAvatar() = pastaDeAvatares.listFiles { f -> f.name.startsWith("$id-") }.orEmpty().toList()
+
+    /** A ponte devolve o vídeo por promessa e o WebView não espera promessas: guarda numa variável e busca. */
+    private suspend fun atualizarAvatar(novo: String?) {
+        if (novo == null || novo == avatarNaPagina) return
+        chamar("(window.__cm = null, p.baixarAvatar(${JSONObject.quote(novo)}).then(b => window.__cm = b || '', () => window.__cm = ''), 'ok')") ?: return
+        var base64: String? = null
+        for (i in 0 until 40) {
+            delay(150)
+            base64 = chamar("window.__cm")
+            if (base64 != null) break
+        }
+        chamar("(delete window.__cm, 'ok')")
+        val dados = base64?.takeIf { it.isNotEmpty() }?.let { runCatching { Base64.decode(it, Base64.DEFAULT) }.getOrNull() } ?: return
+        avatarNaPagina = novo
+        val destino = File(pastaDeAvatares, "$id-${dados.contentHashCode().toUInt()}.mp4")
+        if (destino == avatar) return
+        val velhos = arquivosDeAvatar()
+        runCatching {
+            pastaDeAvatares.mkdirs()
+            destino.writeBytes(dados)
+        }.onSuccess {
+            avatar = destino
+            velhos.filter { it != destino }.forEach(File::delete)
+        }
+    }
+
+    fun apagarAvatar() {
+        arquivosDeAvatar().forEach(File::delete)
+        avatar = null
+        avatarNaPagina = null
     }
 
     fun esquecerLeitura() {
@@ -209,6 +269,20 @@ class Sessao(val id: String, private val tela: Activity, private val endereco: E
     }
 
     private inner class Moldura : WebChromeClient() {
+        /** Microfone e câmera só para a página do Muse, e só se o Android autorizar. */
+        override fun onPermissionRequest(request: PermissionRequest) {
+            val quer = request.resources.mapNotNull {
+                when (it) {
+                    PermissionRequest.RESOURCE_AUDIO_CAPTURE -> it to Manifest.permission.RECORD_AUDIO
+                    PermissionRequest.RESOURCE_VIDEO_CAPTURE -> it to Manifest.permission.CAMERA
+                    else -> null
+                }
+            }
+            val pedir = pedirPermissoes
+            if (quer.isEmpty() || pedir == null || !endereco.permitePonte(request.origin.toString())) return request.deny()
+            pedir(quer.map { it.second }.toTypedArray()) { sim -> if (sim) request.grant(quer.map { it.first }.toTypedArray()) else request.deny() }
+        }
+
         override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
             if (!isUserGesture) return false
             fecharJanelaExtra()

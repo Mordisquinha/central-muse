@@ -10,8 +10,8 @@ android {
         applicationId = "ai.letsjoin.centralmuse"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = (findProperty("codigo") as String?)?.toInt() ?: 2
+        versionName = findProperty("versao") as String? ?: "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // A mesma ponte.js do app de Mac.

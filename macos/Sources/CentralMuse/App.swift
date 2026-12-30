@@ -6,11 +6,13 @@ import SwiftUI
 final class Delegado: NSObject, NSApplicationDelegate {
     static let principal = "principal"
     let central = Central()
+    let atualizador = Atualizador()
     var abrirPrincipal: (() -> Void)?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Fica fora da tela para continuar com a janela fechada.
         Task { await central.acompanhar() }
+        Task { await atualizador.acompanhar() }
         // Rede de segurança: se o sistema não apresentou a janela, o app apresenta.
         Task {
             try? await Task.sleep(for: .seconds(1))
@@ -50,14 +52,20 @@ struct CentralMuseApp: App {
         // Aqui, e não na tela: o clique no Dock precisa funcionar mesmo que a janela nunca tenha aparecido.
         let _ = delegado.abrirPrincipal = { abrirJanela(id: Delegado.principal) }
         Window("Central Muse", id: Delegado.principal) {
-            RaizView(central: central).frame(minWidth: 820, minHeight: 560)
+            RaizView(central: central, atualizador: delegado.atualizador).frame(minWidth: 820, minHeight: 560)
         }
         .defaultSize(width: 1320, height: 860)
         // Sem isto o app pode abrir sem janela nenhuma. `.restorationBehavior(.disabled)` também resolve, mas esquece o tamanho.
         .defaultLaunchBehavior(.presented)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Buscar atualização…") {
+                    delegado.abrirPrincipal?()
+                    Task { await delegado.atualizador.procurar(pedido: true) }
+                }
+            }
             CommandGroup(replacing: .newItem) {
-                Button("Adicionar agente…") { central.adicionando = true }.keyboardShortcut("n")
+                Button("Adicionar agente") { central.adicionarAgente() }.keyboardShortcut("n")
             }
             CommandMenu("Agentes") {
                 Button("Todos os agentes") { central.lugar = .mural }.keyboardShortcut("0")

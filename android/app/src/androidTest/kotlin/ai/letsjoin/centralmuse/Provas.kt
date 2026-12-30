@@ -130,6 +130,29 @@ class Provas {
         c.sessoes.values.forEach { assertEquals("visible", js(it, "document.visibilityState")) }
     }
 
+    @Test fun nomeEAvatarVemDaPagina() = com("avatar&nome=Lasanha") { c ->
+        delay(600)
+        c.primeira.ler()
+        c.adotarNomes()
+        assertEquals("Lasanha", c.contas.first().nome)
+        assertEquals("avatar-de-ensaio-1", c.primeira.avatar!!.readText())
+        js(c.primeira, "trocarAvatar('avatar-de-ensaio-2'); 1")
+        c.primeira.ler()
+        assertEquals("avatar-de-ensaio-2", c.primeira.avatar!!.readText())
+    }
+
+    @Test fun coresDoMacEAsAntigas() {
+        assertEquals(24, Cor.entries.size)
+        assertEquals("Verde", Cor.de("VERDE").rotulo)
+        assertEquals("Cor própria", Cor.de("#12ab9f").rotulo)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF12AB9F), Cor.de("#12ab9f").tinta)
+    }
+
+    @Test fun versaoMaiorEMaior() {
+        assertTrue(Atualizacao.maior("1.10", "1.9") && Atualizacao.maior("1.1", "1.0.9"))
+        assertTrue(!Atualizacao.maior("1.1", "1.1") && !Atualizacao.maior("1.0", "1.1"))
+    }
+
     @Test fun paginaPublicaDoMuseAbre() = runBlocking<Unit>(Dispatchers.Main) {
         val instrumentacao = InstrumentationRegistry.getInstrumentation()
         val cena = withContext(Dispatchers.IO) { ActivityScenario.launch<Ensaio>(Intent(instrumentacao.targetContext, Ensaio::class.java)) }

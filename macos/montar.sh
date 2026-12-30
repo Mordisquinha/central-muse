@@ -4,6 +4,7 @@ set -e
 cd "${0:A:h}"
 swift build -c release --product CentralMuse
 app="${1:-../entrega}/Central Muse.app"; tmp=$(mktemp -d)
+versao=${VERSAO:-1.1}
 # Trocar o app com ele aberto pode tirar dele o microfone e a câmera até reiniciar.
 pgrep -f "^${app:a}/Contents/MacOS/" >/dev/null && { echo "Feche o Central Muse antes de montar."; exit 1; }
 rm -rf "$app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$tmp/i.iconset"
@@ -24,8 +25,8 @@ cat > "$app/Contents/Info.plist" <<'P'
   <key>CFBundleName</key><string>Central Muse</string>
   <key>CFBundleDisplayName</key><string>Central Muse</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>VERSAO</string>
+  <key>CFBundleVersion</key><string>VERSAO</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleDevelopmentRegion</key><string>pt-BR</string>
   <key>CFBundleLocalizations</key><array><string>pt-BR</string></array>
@@ -36,6 +37,7 @@ cat > "$app/Contents/Info.plist" <<'P'
   <key>NSCameraUsageDescription</key><string>A página do Muse usa a câmera quando você envia uma foto a um agente.</string>
 </dict></plist>
 P
+sed -i '' "s#<string>VERSAO</string>#<string>$versao</string>#" "$app/Contents/Info.plist"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app" && plutil -lint -s "$app/Contents/Info.plist"
 echo "$app pronto"

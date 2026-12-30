@@ -87,6 +87,17 @@
     return v?.currentSrc?.startsWith('blob:') ? v.currentSrc : null;
   }
 
+  // ---------- Nome ----------
+
+  // O nome que o agente tem no Muse, escrito na etiqueta do avatar.
+  function nome() {
+    const alvo = document.querySelector('[data-hatch-avatar-accessory="status-pill"][aria-label]')
+      || document.querySelector('[data-hatch-avatar-interaction][role="button"][aria-label]')
+      || document.querySelector('[data-hatch-speech-bubble-name-visible][title]');
+    const n = limpo(alvo?.getAttribute('aria-label') || alvo?.getAttribute('title'));
+    return n && n.length <= 40 ? n : null;
+  }
+
   // ---------- Pedidos de aprovação ----------
 
   function tipo(r) {
@@ -170,7 +181,7 @@
       const campo = campoDeMensagem();
       const lista = pedidos().map((p) => ({ ...p, opcoes: p.opcoes.map(({ _el, ...o }) => o) }));
       const situacao = trabalhando() ? 'trabalhando' : campo ? 'pronto' : 'desconhecida';
-      return { versao: VERSAO, situacao, rascunho: !!campo && limpo(conteudo(campo)) !== '', pedidos: lista, avatar: avatar() };
+      return { versao: VERSAO, situacao, rascunho: !!campo && limpo(conteudo(campo)) !== '', pedidos: lista, avatar: avatar(), nome: nome() };
     },
 
     // Os bytes do vídeo do avatar, em base64. Só aceita o endereço que a própria página está usando.

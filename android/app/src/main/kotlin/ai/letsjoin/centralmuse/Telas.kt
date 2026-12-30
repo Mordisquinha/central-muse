@@ -1,5 +1,23 @@
 package ai.letsjoin.centralmuse
 
+import android.graphics.SurfaceTexture
+import android.media.MediaPlayer
+import android.provider.Settings
+import android.view.Surface as TelaDeVideo
+import android.view.TextureView
+import java.io.File
+import kotlinx.coroutines.delay
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import android.graphics.Color as AndroidColor
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -39,6 +57,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -66,13 +85,20 @@ private enum class Aba(val titulo: String, val icone: Int) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun Raiz(central: Central, abrirSeletor: (Intent, ValueCallback<Array<Uri>>) -> Unit) {
+fun Raiz(
+    central: Central,
+    atualizacao: Atualizacao,
+    abrirSeletor: (Intent, ValueCallback<Array<Uri>>) -> Unit,
+    pedirPermissoes: (Array<String>, (Boolean) -> Unit) -> Unit,
+) {
     var aba by rememberSaveable { mutableStateOf(Aba.AGENTES) }
     var ficha by remember { mutableStateOf<Conta?>(null) }
-    var criando by remember { mutableStateOf(false) }
     var removendo by remember { mutableStateOf<Conta?>(null) }
     val aberta = central.contas.firstOrNull { it.id == central.aberta }
-    central.sessoes.values.forEach { it.escolherArquivo = abrirSeletor }
+    central.sessoes.values.forEach {
+        it.escolherArquivo = abrirSeletor
+        it.pedirPermissoes = pedirPermissoes
+    }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
@@ -94,8 +120,8 @@ fun Raiz(central: Central, abrirSeletor: (Intent, ValueCallback<Array<Uri>>) -> 
                     Modifier.imePadding(),
                     topBar = {
                         TopAppBar(title = { Text(if (aba == Aba.TODOS) "Mensagem para todos" else aba.titulo) }, actions = {
-                            IconButton({ criando = true }, enabled = central.temPerfis) { Icon(painterResource(R.drawable.ic_mais), "Adicionar agente") }
-                            MenuDeAjustes(central)
+                            IconButton({ central.adicionarAgente() }, enabled = central.temPerfis) { Icon(painterResource(R.drawable.ic_mais), "Adicionar agente") }
+                            MenuDeAjustes(central, atualizacao)
                         })
                     },
                     bottomBar = {
@@ -110,16 +136,17 @@ fun Raiz(central: Central, abrirSeletor: (Intent, ValueCallback<Array<Uri>>) -> 
                         }
                     },
                 ) { margem ->
-                    Box(Modifier.padding(margem).consumeWindowInsets(margem).fillMaxSize()) {
+                    Column(Modifier.padding(margem).consumeWindowInsets(margem).fillMaxSize()) {
+                        AvisoDeVersao(atualizacao)
                         when {
                             !central.temPerfis -> Vazio("Este WebView não separa contas", "Atualize o Android System WebView na Play Store. Sem isso os logins se misturariam, então o app não abre contas.")
                             central.contas.isEmpty() -> Vazio(
                                 "Seus agentes, um app só",
-                                "Adicione uma conta do Muse por agente. Cada uma fica com o próprio login, separada das outras.\n\nApp não oficial. A Meta não oferece API para o Muse, e os termos dela restringem automação e pedem uma conta por pessoa.",
-                                "Adicionar agente",
-                            ) { criando = true }
+                                "Entre com uma conta do Muse por agente. O nome vem do próprio Muse, e cada login fica separado dos outros.\n\nApp não oficial. A Meta não oferece API para o Muse, e os termos dela restringem automação e pedem uma conta por pessoa.",
+                                "Adicionar agente", circulos = true,
+                            ) { central.adicionarAgente() }
                             else -> when (aba) {
-                                Aba.AGENTES -> ListaDeAgentes(central)
+                                Aba.AGENTES -> ListaDeAgentes(central, { ficha = it }, { removendo = it })
                                 Aba.TODOS -> Disparo(central)
                                 Aba.APROVACOES -> Aprovacoes(central)
                             }
@@ -129,10 +156,10 @@ fun Raiz(central: Central, abrirSeletor: (Intent, ValueCallback<Array<Uri>>) -> 
             }
         }
     }
+    DialogosDeVersao(atualizacao)
     BackHandler(aberta != null) { central.abrirConta(null) }
 
-    if (criando) FichaDaConta(null, central.contas.size, { criando = false }) { nome, cor -> central.abrirConta(central.adicionar(nome, cor).id) }
-    ficha?.let { c -> FichaDaConta(c, 0, { ficha = null }) { nome, cor -> central.editar(c.id) { it.copy(nome = nome, cor = cor) } } }
+    ficha?.let { c -> FichaDaConta(c, central.sessoes[c.id]?.avatar, { ficha = null }) { cor -> central.editar(c.id) { it.copy(cor = cor) } } }
     removendo?.let { c ->
         AlertDialog(
             { removendo = null }, title = { Text("Remover ${c.nome}?") },
@@ -146,12 +173,15 @@ fun Raiz(central: Central, abrirSeletor: (Intent, ValueCallback<Array<Uri>>) -> 
 }
 
 @Composable
-private fun MenuDeAjustes(central: Central) {
+private fun MenuDeAjustes(central: Central, atualizacao: Atualizacao) {
     var aberto by remember { mutableStateOf(false) }
     Box {
         IconButton({ aberto = true }) { Icon(painterResource(R.drawable.ic_menu), "Ajustes") }
         DropdownMenu(aberto, { aberto = false }) {
             DropdownMenuItem({ Text("Ler status e pedidos") }, { central.leitura = !central.leitura }, trailingIcon = { Checkbox(central.leitura, null) })
+            DropdownMenuItem({ Text("Buscar versão nova") }, { aberto = false; atualizacao.procurar(pedido = true) })
+            DropdownMenuItem({ Text("Chave de atualização") }, { aberto = false; atualizacao.editarChave = true })
+            DropdownMenuItem({ Text("Versão ${atualizacao.versao}") }, {}, enabled = false)
         }
     }
 }
@@ -169,7 +199,7 @@ private fun BarraDoAgente(conta: Conta?, central: Central, editar: () -> Unit, r
         navigationIcon = { IconButton({ central.abrirConta(null) }) { Icon(painterResource(R.drawable.ic_voltar), "Voltar para os agentes") } },
         title = {
             if (conta != null && sessao != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                Avatar(conta, sessao.situacao, 36.dp)
+                Avatar(conta, sessao.situacao, 40.dp, sessao.avatar)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(conta.nome, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -183,7 +213,7 @@ private fun BarraDoAgente(conta: Conta?, central: Central, editar: () -> Unit, r
                 val item: @Composable (String, () -> Unit) -> Unit = { t, f -> DropdownMenuItem({ Text(t) }, { menu = false; f() }) }
                 item("Início do Muse") { sessao?.irParaInicio() }
                 item("Recarregar") { sessao?.recarregar() }
-                item("Editar") { editar() }
+                item("Mudar cor") { editar() }
                 item(if (conta?.pausada == true) "Retomar" else "Pausar") { conta?.let { c -> central.editar(c.id) { it.copy(pausada = !it.pausada) } } }
                 item("Copiar diagnóstico da página") {
                     escopo.launch {
@@ -223,14 +253,20 @@ private fun JanelaExtra(sessao: Sessao) {
 
 // ---------- Agentes ----------
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ListaDeAgentes(central: Central) {
+private fun ListaDeAgentes(central: Central, editar: (Conta) -> Unit, remover: (Conta) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items(central.contas, { it.id }) { conta ->
             val s = central.sessoes[conta.id] ?: return@items
-            Card({ central.abrirConta(conta.id) }, Modifier.fillMaxWidth().animateItem(), shape = RoundedCornerShape(20.dp)) {
+            var menu by remember { mutableStateOf(false) }
+            val forma = RoundedCornerShape(20.dp)
+            Card(
+                Modifier.fillMaxWidth().animateItem().clip(forma).combinedClickable(onLongClickLabel = "Opções do agente", onLongClick = { menu = true }) { central.abrirConta(conta.id) },
+                shape = forma, border = if (s.pedidos.isNotEmpty()) BorderStroke(2.dp, Color(0xFFFF9500)) else null,
+            ) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(conta, s.situacao, 48.dp)
+                    Avatar(conta, s.situacao, 56.dp, s.avatar)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(conta.nome, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -238,19 +274,87 @@ private fun ListaDeAgentes(central: Central) {
                     }
                     if (s.pedidos.isNotEmpty()) Badge(Modifier.semantics { contentDescription = "${s.pedidos.size} pedidos de aprovação" }) { Text("${s.pedidos.size}", Modifier.padding(4.dp)) }
                 }
+                DropdownMenu(menu, { menu = false }) {
+                    val item: @Composable (String, () -> Unit) -> Unit = { texto, f -> DropdownMenuItem({ Text(texto) }, { menu = false; f() }) }
+                    item("Mudar cor") { editar(conta) }
+                    item(if (conta.pausada) "Retomar" else "Pausar") { central.editar(conta.id) { it.copy(pausada = !it.pausada) } }
+                    item("Mover para cima") { central.mover(conta.id, -1) }
+                    item("Mover para baixo") { central.mover(conta.id, 1) }
+                    item("Remover") { remover(conta) }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Avatar(conta: Conta, situacao: Situacao, lado: Dp) {
+private fun Avatar(conta: Conta, situacao: Situacao, lado: Dp, midia: File? = null) {
     val ponto by animateColorAsState(situacao.cor, label = "situação")
+    val contexto = LocalContext.current
+    val parado = remember { Settings.Global.getFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val tinta = if (situacao == Situacao.PAUSADA) Cor("grafite").tinta else conta.cor.tinta
     Box(Modifier.size(lado)) {
-        Box(Modifier.fillMaxSize().background(if (situacao == Situacao.PAUSADA) Cor.GRAFITE.tinta else conta.cor.tinta, CircleShape), Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(tinta, CircleShape), Alignment.Center) {
             Text(conta.iniciais, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = (lado.value * 0.36f).sp)
+            // O vídeo cobre as iniciais e deixa o anel com a cor do agente.
+            if (midia != null) key(midia) {
+                VideoEmLoop(midia, !parado && situacao != Situacao.PAUSADA, Modifier.fillMaxSize().padding(maxOf(2.dp, lado * 0.075f)).clip(CircleShape))
+            }
         }
-        Box(Modifier.align(Alignment.BottomEnd).size(lado * 0.32f).background(MaterialTheme.colorScheme.surface, CircleShape).padding(2.dp).background(ponto, CircleShape))
+        val pulso = if (situacao == Situacao.TRABALHANDO && !parado) {
+            rememberInfiniteTransition(label = "pulso").animateFloat(1f, 0.35f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulso").value
+        } else 1f
+        Box(Modifier.align(Alignment.BottomEnd).size(lado * 0.3f).background(MaterialTheme.colorScheme.surface, CircleShape).padding(2.dp).background(ponto.copy(alpha = pulso), CircleShape))
+    }
+}
+
+private class Tocador {
+    var video: MediaPlayer? = null
+    var tocar = true
+    fun acertar() = video?.let { runCatching { if (tocar) it.start() else if (it.isPlaying) it.pause() } }
+    fun soltar() {
+        video?.release()
+        video = null
+    }
+}
+
+@Composable
+private fun VideoEmLoop(arquivo: File, tocando: Boolean, modifier: Modifier) {
+    val tocador = remember { Tocador() }
+    AndroidView(
+        { contexto ->
+            TextureView(contexto).apply {
+                isOpaque = false
+                surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                    override fun onSurfaceTextureAvailable(tela: SurfaceTexture, largura: Int, altura: Int) {
+                        tocador.soltar()
+                        // Se o aparelho não abrir o vídeo, ficam as iniciais por baixo.
+                        runCatching {
+                            tocador.video = MediaPlayer().apply {
+                                setSurface(TelaDeVideo(tela))
+                                setDataSource(arquivo.path)
+                                isLooping = true
+                                setVolume(0f, 0f)
+                                setOnPreparedListener { it.seekTo(0); tocador.acertar() }
+                                prepareAsync()
+                            }
+                        }
+                    }
+                    override fun onSurfaceTextureSizeChanged(tela: SurfaceTexture, largura: Int, altura: Int) {}
+                    override fun onSurfaceTextureDestroyed(tela: SurfaceTexture): Boolean {
+                        tocador.soltar()
+                        return true
+                    }
+                    override fun onSurfaceTextureUpdated(tela: SurfaceTexture) {}
+                }
+            }
+        },
+        // O clique é da linha, não do vídeo.
+        modifier.clearAndSetSemantics {},
+        onRelease = { tocador.soltar() },
+    ) {
+        tocador.tocar = tocando
+        tocador.acertar()
     }
 }
 
@@ -268,6 +372,8 @@ private fun Disparo(central: Central) {
             central.disparar(mensagem, apertar)
             // Só limpa se todos receberam; senão a pessoa perderia o texto.
             if (central.entregas.values.all { it.tom == Tom.CERTO } && texto == mensagem) texto = ""
+            delay(8000)
+            central.limparEntregas()
         }
     }
     Column {
@@ -283,7 +389,7 @@ private fun Disparo(central: Central) {
                         }.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Avatar(conta, s.situacao, 40.dp)
+                    Avatar(conta, s.situacao, 44.dp, s.avatar)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(conta.nome, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -335,9 +441,12 @@ private fun Aprovacoes(central: Central) {
             OutlinedCard(Modifier.fillMaxWidth().animateItem(), shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.padding(18.dp), Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.clickable { central.abrirConta(item.conta.id) }, verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(item.conta, item.sessao.situacao, 32.dp)
+                        Avatar(item.conta, item.sessao.situacao, 36.dp, item.sessao.avatar)
                         Spacer(Modifier.width(10.dp))
-                        Text(item.conta.nome, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        Column(Modifier.weight(1f)) {
+                            Text(item.conta.nome, style = MaterialTheme.typography.titleSmall)
+                            item.sessao.vistoEm[item.pedido.id]?.let { Haquanto(it) }
+                        }
                         Text("Ver na conversa", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(vertical = 12.dp))
                     }
                     Text(item.pedido.titulo, style = MaterialTheme.typography.titleLarge)
@@ -362,11 +471,78 @@ private fun Aprovacoes(central: Central) {
     }
 }
 
+// ---------- Versão nova ----------
+
+@Composable
+private fun AvisoDeVersao(a: Atualizacao) {
+    val nova = a.nova
+    if (nova == null && !a.convidar) return
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(if (nova != null) "Versão ${nova.versao} disponível" else "Receba aviso de versão nova", style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (nova != null) "Você usa a ${a.versao}." else "O repositório é privado: falta uma chave de leitura, criada uma vez.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Row(Modifier.fillMaxWidth(), Arrangement.End) {
+                if (nova != null) Button(a::atualizar) { Text("Atualizar") } else {
+                    TextButton(a::dispensar) { Text("Agora não") }
+                    TextButton({ a.editarChave = true }) { Text("Ativar") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DialogosDeVersao(a: Atualizacao) {
+    val contexto = LocalContext.current
+    a.andamento?.let { AlertDialog({}, confirmButton = {}, text = { Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(24.dp)); Spacer(Modifier.width(16.dp)); Text(it) } }) }
+    a.nova?.takeIf { a.perguntando && a.andamento == null }?.let { n ->
+        AlertDialog(
+            { a.perguntando = false }, title = { Text("Versão ${n.versao} disponível") },
+            text = { Text("Você usa a ${a.versao}. Os logins continuam. O Android vai pedir sua confirmação para instalar e fechar o app.") },
+            confirmButton = { TextButton(a::atualizar) { Text("Atualizar") } },
+            dismissButton = { TextButton({ a.perguntando = false }) { Text("Depois") } },
+        )
+    }
+    if (a.editarChave) {
+        var texto by remember { mutableStateOf("") }
+        AlertDialog(
+            { a.editarChave = false }, title = { Text("Chave de atualização") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("No GitHub, crie um \"fine-grained token\" só para o repositório central-muse, com Contents: Read-only. Cole aqui. Ele fica cifrado neste celular.")
+                    TextButton({ runCatching { contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/settings/personal-access-tokens/new"))) } }) { Text("Abrir o GitHub") }
+                    OutlinedTextField(texto, { texto = it }, Modifier.fillMaxWidth(), label = { Text("github_pat_…") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                    if (a.temChave) TextButton({ a.guardarChave(""); a.editarChave = false }) { Text("Apagar a chave guardada", color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = { TextButton({ a.editarChave = false; a.guardarChave(texto) }, enabled = texto.isNotBlank()) { Text("Salvar") } },
+            dismissButton = { TextButton({ a.editarChave = false }) { Text("Cancelar") } },
+        )
+    }
+    a.aviso?.let { AlertDialog({ a.aviso = null }, text = { Text(it) }, confirmButton = { TextButton({ a.aviso = null }) { Text("OK") } }) }
+}
+
 // ---------- Peças ----------
 
 @Composable
-private fun Vazio(titulo: String, texto: String, acao: String? = null, fazer: () -> Unit = {}) {
-    Column(Modifier.fillMaxSize().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+private fun Haquanto(desde: Long) {
+    var agora by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(desde) { while (true) { delay(1000); agora = System.currentTimeMillis() } }
+    val s = ((agora - desde) / 1000).coerceAtLeast(0)
+    Text(if (s < 60) "há $s s" else "há ${s / 60} min", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun Vazio(titulo: String, texto: String, acao: String? = null, circulos: Boolean = false, fazer: () -> Unit = {}) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        if (circulos) Row(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy((-18).dp)) {
+            listOf("azul", "laranja", "verde").forEach {
+                Box(Modifier.size(72.dp).background(MaterialTheme.colorScheme.background, CircleShape).padding(4.dp).background(Cor(it).tinta, CircleShape))
+            }
+        }
         Text(titulo, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
         Text(texto, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -374,30 +550,71 @@ private fun Vazio(titulo: String, texto: String, acao: String? = null, fazer: ()
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** O nome vem do Muse; aqui só se escolhe a cor. */
 @Composable
-private fun FichaDaConta(conta: Conta?, quantas: Int, fechar: () -> Unit, salvar: (String, Cor) -> Unit) {
-    var nome by remember { mutableStateOf(conta?.nome ?: "") }
-    var cor by remember { mutableStateOf(conta?.cor ?: Cor.entries[quantas % Cor.entries.size]) }
+private fun FichaDaConta(conta: Conta, midia: File?, fechar: () -> Unit, salvar: (Cor) -> Unit) {
+    var cor by remember { mutableStateOf(conta.cor) }
     AlertDialog(
         fechar,
-        title = { Text(if (conta == null) "Adicionar agente" else "Editar agente") },
+        title = { Text(conta.nome) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                OutlinedTextField(nome, { nome = it }, Modifier.fillMaxWidth(), label = { Text("Nome do agente") }, singleLine = true)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Cor.entries.forEach { c ->
-                        Box(
-                            Modifier.size(48.dp).clip(CircleShape).selectable(c == cor, role = Role.RadioButton) { cor = c }.semantics { contentDescription = c.rotulo }.padding(8.dp)
-                                .background(c.tinta, CircleShape),
-                            Alignment.Center,
-                        ) { if (c == cor) Icon(painterResource(R.drawable.ic_certo), null, tint = Color.White) }
-                    }
-                }
-                if (conta == null) Text("Em seguida você entra na página oficial do Muse. Este app não vê nem guarda sua senha.")
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Box(Modifier.align(Alignment.CenterHorizontally)) { Avatar(conta.copy(cor = cor), Situacao.PRONTO, 72.dp, midia) }
+                EscolhaDeCor(cor) { cor = it }
             }
         },
-        confirmButton = { TextButton({ salvar(nome.trim(), cor); fechar() }, enabled = nome.isNotBlank()) { Text(if (conta == null) "Continuar" else "Salvar") } },
+        confirmButton = { TextButton({ salvar(cor); fechar() }) { Text("Salvar") } },
         dismissButton = { TextButton(fechar) { Text("Cancelar") } },
     )
+}
+
+/** As 24 cores do Mac e qualquer outra, por matiz, saturação e brilho ou pelo código. */
+@Composable
+private fun EscolhaDeCor(cor: Cor, escolher: (Cor) -> Unit) {
+    var livre by remember { mutableStateOf(cor.livre) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Cor.entries.chunked(6).forEach { linha ->
+            Row(Modifier.fillMaxWidth()) {
+                linha.forEach { c ->
+                    Box(
+                        Modifier.weight(1f).aspectRatio(1f).selectable(c == cor, role = Role.RadioButton) { livre = false; escolher(c) }
+                            .semantics { contentDescription = c.rotulo }.padding(5.dp).background(c.tinta, CircleShape),
+                        Alignment.Center,
+                    ) { if (c == cor) Icon(painterResource(R.drawable.ic_certo), null, tint = Color.White) }
+                }
+            }
+        }
+        TextButton({ livre = !livre }) { Text(if (cor.livre) "Cor própria ${cor.id}" else "Outra cor") }
+        if (livre) {
+            val hsv = remember { FloatArray(3).also { AndroidColor.colorToHSV(cor.tinta.toArgb(), it) } }
+            var h by remember { mutableFloatStateOf(hsv[0]) }
+            var s by remember { mutableFloatStateOf(hsv[1]) }
+            var v by remember { mutableFloatStateOf(hsv[2]) }
+            var codigo by remember { mutableStateOf(if (cor.livre) cor.id else "") }
+            fun aplicar() {
+                codigo = "#%06X".format(AndroidColor.HSVToColor(floatArrayOf(h, s, v)) and 0xFFFFFF)
+                escolher(Cor(codigo))
+            }
+            listOf("Matiz", "Saturação", "Brilho").forEachIndexed { i, rotulo ->
+                Text(rotulo, style = MaterialTheme.typography.labelMedium)
+                when (i) {
+                    0 -> Slider(h, { h = it; aplicar() }, Modifier.semantics { contentDescription = rotulo }, valueRange = 0f..360f)
+                    1 -> Slider(s, { s = it; aplicar() }, Modifier.semantics { contentDescription = rotulo })
+                    else -> Slider(v, { v = it; aplicar() }, Modifier.semantics { contentDescription = rotulo })
+                }
+            }
+            OutlinedTextField(
+                codigo,
+                {
+                    codigo = it.uppercase().take(7)
+                    if (Regex("#[0-9A-F]{6}").matches(codigo)) {
+                        escolher(Cor(codigo))
+                        val novo = FloatArray(3).also { a -> AndroidColor.colorToHSV(Cor(codigo).tinta.toArgb(), a) }
+                        h = novo[0]; s = novo[1]; v = novo[2]
+                    }
+                },
+                label = { Text("Código #RRGGBB") }, singleLine = true,
+            )
+        }
+    }
 }

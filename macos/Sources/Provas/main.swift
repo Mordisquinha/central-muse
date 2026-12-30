@@ -181,6 +181,30 @@ func provasDaCentral() async {
     try? FileManager.default.removeItem(at: arquivo)
 }
 
+func provasDoNome() async {
+    let arquivo = URL.temporaryDirectory.appending(path: "nome-\(UUID()).json")
+    let livro = LivroDeContas(arquivo: arquivo)
+    let url = URL(string: "index.html?nome=Lasanha", relativeTo: base)!.absoluteURL
+    let c = Central(livro: livro, endereco: Endereco(inicio: url, hospedes: ["127.0.0.1"]), cofre: { _ in .nonPersistent() })
+    c.adicionarAgente()
+    let s = c.sessoes.values.first!
+    prova("agente entra sem pedir nome", c.contas.first?.nome == Conta.semNome)
+    await pronta(s)
+    c.adotarNomes()
+    prova("nome vem do Muse e fica gravado", c.contas.first?.nome == "Lasanha" && (try? livro.ler().first?.nome) == "Lasanha", c.contas.first?.nome ?? "")
+    try? FileManager.default.removeItem(at: arquivo)
+}
+
+func provaDaVersao() async {
+    func release(_ tag: String, pre: Bool = false, resumo: String = "sha256:" + String(repeating: "a", count: 64)) -> Data {
+        Data(#"{"tag_name":"\#(tag)","draft":false,"prerelease":\#(pre),"assets":[{"name":"Central-Muse-Mac.zip","digest":"\#(resumo)"}]}"#.utf8)
+    }
+    prova("versão maior é anunciada", Atualizador.ler(release("v1.10"), atual: "1.9")?.versao == "1.10")
+    prova("mesma versão, anterior, prévia ou sem impressão digital não são",
+          Atualizador.ler(release("v1.1"), atual: "1.1") == nil && Atualizador.ler(release("v1.0"), atual: "1.1") == nil
+          && Atualizador.ler(release("v2.0", pre: true), atual: "1.1") == nil && Atualizador.ler(release("v2.0", resumo: "x"), atual: "1.1") == nil)
+}
+
 func provaDoMuse() async {
     let s = Sessao(id: UUID(), endereco: .muse, cofre: .nonPersistent())
     s.abrir()
@@ -293,7 +317,7 @@ Task {
     } else {
         // Independentes entre si: rodam juntas.
         let grupos = [Task { await provasDeMensagem() }, Task { await provasDePedido() }, Task { await provasDeCofre() },
-                      Task { await provasDaCentral() }, Task { await provaDoMuse() }, Task { await provasDoAvatar() }]
+                      Task { await provasDaCentral() }, Task { await provaDoMuse() }, Task { await provasDoAvatar() }, Task { await provasDoNome() }, Task { await provaDaVersao() }]
         for g in grupos { await g.value }
         await espera(1)
         for id in Limpeza.cofres { try? await WKWebsiteDataStore.remove(forIdentifier: id) }

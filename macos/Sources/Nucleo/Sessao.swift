@@ -44,6 +44,8 @@ public final class Sessao: NSObject, Identifiable {
     public private(set) var webView: WKWebView?
     /// Último avatar visto deste agente, guardado em disco para aparecer já na abertura.
     public private(set) var avatar: URL?
+    /// O nome do agente, como o Muse o escreve.
+    public private(set) var nomeNoMuse: String?
     /// Janela que a página abriu (login com outro serviço, por exemplo).
     public var janelaExtra: WKWebView?
 
@@ -150,6 +152,7 @@ public final class Sessao: NSObject, Identifiable {
               let leitura = try? JSONDecoder().decode(Leitura.self, from: Data(json.utf8)),
               self.webView === webView else { return }
         guardar(leitura.pedidos)
+        if let nome = leitura.nome { nomeNoMuse = nome }
         await atualizarAvatar(leitura.avatar)
         situacao = switch leitura.situacao {
         case "entrar": .entrar

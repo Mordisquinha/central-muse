@@ -24,7 +24,6 @@ public final class Central {
     public var lugar: Lugar? = .mural
     public var foraDoDisparo: Set<UUID> = []
     public var aviso: String?
-    public var adicionando = false
     public var focoNaMensagem = 0
 
     @ObservationIgnored private let livro: LivroDeContas
@@ -59,7 +58,13 @@ public final class Central {
 
     // MARK: Contas
 
-    public func adicionar(nome: String, cor: Cor) {
+    /// Um toque: entra um agente com a próxima cor livre e abre o login. O nome vem do Muse depois.
+    public func adicionarAgente() {
+        let cor = Cor.allCases.first { c in !contas.contains { $0.cor == c } } ?? Cor.allCases[contas.count % Cor.allCases.count]
+        adicionar(cor: cor)
+    }
+
+    public func adicionar(nome: String = Conta.semNome, cor: Cor) {
         let conta = Conta(nome: nome, cor: cor)
         contas.append(conta)
         ligar(conta)
@@ -74,6 +79,16 @@ public final class Central {
         mudanca(&contas[i])
         if antes != contas[i].pausada { contas[i].pausada ? sessoes[id]?.pausar() : sessoes[id]?.abrir() }
         gravar()
+    }
+
+    public func adotarNomes() {
+        var mudou = false
+        for i in contas.indices {
+            guard let nome = sessoes[contas[i].id]?.nomeNoMuse, nome != contas[i].nome else { continue }
+            contas[i].nome = nome
+            mudou = true
+        }
+        if mudou { gravar() }
     }
 
     public func mover(de origem: IndexSet, para destino: Int) {
@@ -120,6 +135,7 @@ public final class Central {
             sessoes.values.forEach { $0.acomodar() }
             if Ajustes.leitura {
                 await lerTodas()
+                adotarNomes()
                 avisarNovos()
             } else {
                 sessoes.values.forEach { $0.esquecerLeitura() }

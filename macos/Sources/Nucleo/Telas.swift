@@ -9,22 +9,22 @@ public struct RaizView: View {
     @State private var editando: Conta?
     @State private var removendo: Conta?
 
-    public init(central: Central) { self.central = central }
+    private let atualizador: Atualizador?
+
+    public init(central: Central, atualizador: Atualizador? = nil) {
+        self.central = central
+        self.atualizador = atualizador
+    }
 
     public var body: some View {
         NavigationSplitView {
-            BarraLateral(central: central, editando: $editando, removendo: $removendo)
+            BarraLateral(central: central, atualizador: atualizador, editando: $editando, removendo: $removendo)
                 .navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 340)
         } detail: {
             detalhe
         }
-        .sheet(isPresented: $central.adicionando) {
-            FichaDaConta(titulo: "Adicionar agente", acao: "Continuar", corInicial: proximaCor) { central.adicionar(nome: $0, cor: $1) }
-        }
         .sheet(item: $editando) { conta in
-            FichaDaConta(titulo: "Editar agente", acao: "Salvar", nome: conta.nome, corInicial: conta.cor) { nome, cor in
-                central.editar(conta.id) { $0.nome = nome; $0.cor = cor }
-            }
+            FichaDaConta(conta: conta, midia: central.sessoes[conta.id]?.avatar) { cor in central.editar(conta.id) { $0.cor = cor } }
         }
         .confirmationDialog("Remover \(removendo?.nome ?? "")?", isPresented: .constant(removendo != nil), presenting: removendo) { conta in
             Button("Remover agente", role: .destructive) {
@@ -42,13 +42,9 @@ public struct RaizView: View {
         }
     }
 
-    private var proximaCor: Cor {
-        Cor.allCases.first { c in !central.contas.contains { $0.cor == c } } ?? Cor.allCases[central.contas.count % Cor.allCases.count]
-    }
-
     @ViewBuilder private var detalhe: some View {
         if central.contas.isEmpty {
-            BoasVindas { central.adicionando = true }
+            BoasVindas { central.adicionarAgente() }
         } else {
             switch central.lugar {
             case .agente(let id):
@@ -66,6 +62,7 @@ public struct RaizView: View {
 
 struct BarraLateral: View {
     @Bindable var central: Central
+    let atualizador: Atualizador?
     @Binding var editando: Conta?
     @Binding var removendo: Conta?
 
@@ -82,7 +79,7 @@ struct BarraLateral: View {
                     LinhaDoAgente(conta: conta, sessao: central.sessoes[conta.id])
                         .tag(Lugar.agente(conta.id))
                         .contextMenu {
-                            Button("Editar…") { editando = conta }
+                            Button("Mudar cor…") { editando = conta }
                             Button(conta.pausada ? "Retomar" : "Pausar") { central.editar(conta.id) { $0.pausada.toggle() } }
                             Divider()
                             Button("Remover…", role: .destructive) { removendo = conta }
@@ -93,11 +90,14 @@ struct BarraLateral: View {
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom) {
-            Button { central.adicionando = true } label: {
-                Label("Adicionar agente", systemImage: "plus").frame(maxWidth: .infinity)
+            VStack(spacing: 8) {
+                if let atualizador { AvisoDeVersao(atualizador: atualizador) }
+                Button { central.adicionarAgente() } label: {
+                    Label("Adicionar agente", systemImage: "plus").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glass)
+                .controlSize(.large)
             }
-            .buttonStyle(.glass)
-            .controlSize(.large)
             .padding(12)
         }
     }
@@ -215,7 +215,7 @@ struct BoasVindas: View {
             .accessibilityHidden(true)
             VStack(spacing: 8) {
                 Text("Seus agentes, uma janela só").font(.largeTitle.bold())
-                Text("Adicione uma conta do Muse por agente. Cada uma fica com o próprio login, separada das outras.")
+                Text("Entre com uma conta do Muse por agente. O nome vem do próprio Muse, e cada login fica separado dos outros.")
                     .font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 440)
             }
             Button("Adicionar agente", action: adicionar)
@@ -228,38 +228,30 @@ struct BoasVindas: View {
     }
 }
 
+/// O nome vem do Muse; aqui só se escolhe a cor.
 struct FichaDaConta: View {
-    let titulo: String
-    let acao: String
-    @State var nome = ""
+    let conta: Conta
+    let midia: URL?
     @State private var cor: Cor
-    let salvar: (String, Cor) -> Void
+    let salvar: (Cor) -> Void
     @Environment(\.dismiss) private var fechar
 
-    init(titulo: String, acao: String, nome: String = "", corInicial: Cor, salvar: @escaping (String, Cor) -> Void) {
-        self.titulo = titulo
-        self.acao = acao
+    init(conta: Conta, midia: URL?, salvar: @escaping (Cor) -> Void) {
+        self.conta = conta
+        self.midia = midia
         self.salvar = salvar
-        _nome = State(initialValue: nome)
-        _cor = State(initialValue: corInicial)
+        _cor = State(initialValue: conta.cor)
     }
-
-    private var limpo: String { nome.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         VStack(spacing: 20) {
-            Avatar(conta: Conta(nome: limpo, cor: cor), situacao: .pronto, lado: 64).animation(.snappy, value: cor)
-            Text(titulo).font(.title2.bold())
-            TextField("Nome do agente", text: $nome).textFieldStyle(.roundedBorder).controlSize(.large)
+            Avatar(conta: Conta(nome: conta.nome, cor: cor), situacao: .pronto, lado: 64, midia: midia).animation(.snappy, value: cor)
+            Text(conta.nome).font(.title2.bold())
             EscolhaDeCor(cor: $cor)
-            if acao == "Continuar" {
-                Text("Em seguida você entra na página oficial do Muse. Este app não vê nem guarda sua senha.")
-                    .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            }
             HStack {
                 Button("Cancelar", role: .cancel) { fechar() }.keyboardShortcut(.cancelAction)
                 Spacer()
-                Button(acao) { salvar(limpo, cor); fechar() }.keyboardShortcut(.defaultAction).disabled(limpo.isEmpty)
+                Button("Salvar") { salvar(cor); fechar() }.keyboardShortcut(.defaultAction)
             }
         }
         .padding(24)
@@ -399,7 +391,7 @@ struct AgenteView: View {
                     Button("Início", systemImage: "house") { sessao.irParaInicio() }.help("Voltar à página inicial do Muse")
                     Button("Recarregar", systemImage: "arrow.clockwise") { sessao.recarregar() }.help("Recarregar (⌘R)")
                     Menu("Mais", systemImage: "ellipsis") {
-                        Button("Editar…") { editando = conta }
+                        Button("Mudar cor…") { editando = conta }
                         Button(conta.pausada ? "Retomar" : "Pausar") { central.editar(conta.id) { $0.pausada.toggle() } }
                         Button("Copiar diagnóstico da página") {
                             Task {

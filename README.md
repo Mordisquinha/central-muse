@@ -5,7 +5,7 @@
 &nbsp;
 <a href="https://github.com/Mordisquinha/central-muse/releases/latest/download/Central-Muse-Mac.zip"><img src="docs/imagens/baixar-mac.svg" alt="Baixar para Mac" width="320"></a>
 </p>
-<p align="center">Versão 1.0 · Android 10 ou mais novo · macOS 26 em Mac com chip da Apple</p>
+<p align="center">Versão 1.1 · Android 10 ou mais novo · macOS 26 em Mac com chip da Apple</p>
 
 > **Este repositório é privado.** Os downloads só funcionam num navegador logado numa conta do GitHub **com acesso**. Sem login, o GitHub responde "404 Not Found".
 
@@ -16,11 +16,29 @@ O Central Muse junta várias contas do [Muse](https://muse.ai) num lugar só. Ca
 1. No navegador do celular, entre no GitHub. O app do GitHub não basta: o login precisa ser no navegador.
 2. Toque em **[Baixar o APK](https://github.com/Mordisquinha/central-muse/releases/latest/download/Central-Muse.apk)**.
 3. Abra o arquivo baixado. O Android pede para permitir a instalação por esse navegador: permita.
-4. Abra o Central Muse e toque em **Adicionar agente**.
+4. Abra o Central Muse, toque em **Adicionar agente** e entre na conta. **O nome vem do próprio Muse**, sem digitar.
 
 Precisa do **Android System WebView** atualizado. Sem o recurso de perfis separados, o app se recusa a abrir contas em vez de misturá-las.
 
-**Versão nova:** baixe o APK de novo e instale por cima. Os logins ficam, porque a assinatura é a mesma. Não desinstale antes.
+## O app avisa da versão nova e instala quando você aceita
+
+**Em palavras simples:** o Central Muse olha o GitHub ao abrir e a cada 6 horas. Achou versão nova, pergunta. Você aceita, ele baixa e instala.
+
+**Quem tem a 1.0 instala a 1.1 à mão, uma vez.** A 1.0 não sabe procurar. Instale por cima, sem desinstalar: os logins ficam.
+
+| | Mac | Android |
+|---|---|---|
+| Acesso ao repositório privado | O [GitHub CLI](https://cli.github.com) já logado | Uma chave que você cria uma vez |
+| Depois de aceitar | Baixa, troca e reabre sozinho | Baixa e abre o instalador |
+| O que o sistema pede | Nada | **Confirmar a instalação, sempre** |
+
+**Criar a chave do Android** (o app mostra o botão **Ativar**):
+1. No GitHub: **Settings > Developer settings > Fine-grained tokens > Generate new token**.
+2. Em **Repository access**, escolha só `central-muse`.
+3. Em **Permissions**, dê **Contents: Read-only**. Nada mais.
+4. Cole no app. A chave fica cifrada no celular e só lê este repositório.
+
+**Limites do Android:** ele não deixa um app de fora da loja se atualizar calado. Na primeira vez pede a permissão "instalar apps desconhecidos"; em toda versão pede a confirmação. Depois de instalar, o app fecha: abra de novo. Quando a chave vencer, o aviso para até você criar outra.
 
 ## Uma linha no Terminal instala e atualiza o Mac
 
@@ -30,17 +48,19 @@ Precisa do [GitHub CLI](https://cli.github.com) já logado (`gh auth login`).
 gh api repos/Mordisquinha/central-muse/contents/instalar.sh -H "Accept: application/vnd.github.raw" | bash
 ```
 
-Rode a mesma linha para pegar uma versão nova. [O instalador](instalar.sh) confere o SHA-256 publicado, fecha o app daquela pasta, troca e reabre. Os logins ficam.
+Depois o próprio app avisa das versões novas. [O instalador](instalar.sh) confere o SHA-256 publicado, fecha o app daquela pasta, troca e reabre. Os logins ficam.
 
 **Sem o Terminal:** baixe pelo botão **Baixar para Mac**, abra o `.zip` e arraste o app para Aplicativos. O app não foi verificado pela Apple, então o macOS deve bloquear a primeira abertura. Libere em **Ajustes do Sistema > Privacidade e Segurança > Abrir Mesmo Assim**.
 
-O app **não se atualiza sozinho** e não avisa que há versão nova. Veja em [Releases](https://github.com/Mordisquinha/central-muse/releases).
+No menu **Central Muse > Buscar atualização…** você procura na hora. Sem o GitHub CLI logado, a barra lateral diz que não consegue procurar.
 
 ## Todos os agentes à vista, um pedido por vez
 
-![Três agentes lado a lado, numa página de ensaio](docs/imagens/mac.png)
+![Três agentes lado a lado no Mac, numa página de ensaio](docs/imagens/mac.png)
 
-<sub>Imagem do app no Mac com a página de ensaio dos testes. Não é o Muse nem uma conta real.</sub>
+![Lista, menu do agente e as 24 cores no Android, numa página de ensaio](docs/imagens/android.png)
+
+<sub>Imagens dos apps com a página de ensaio dos testes. Não é o Muse nem uma conta real.</sub>
 
 | Você quer | O app faz |
 |---|---|
@@ -60,13 +80,15 @@ O app **não se atualiza sozinho** e não avisa que há versão nova. Veja em [R
 
 | Medido | Resultado |
 |---|---|
-| Lógica no Mac, contra a página de ensaio | 37 de 37 |
+| Lógica no Mac, contra a página de ensaio | 41 de 41 |
 | Troca de telas no Mac | 6 de 6 |
 | Janela aparece ao abrir, fechar, minimizar e reabrir | 5 de 5 |
-| Lógica no Android, emulador | 12 de 12 |
+| Lógica no Android, emulador | 15 de 15 |
+| Android 1.1 → 1.2, com servidor que imita o GitHub | Aviso, permissão, confirmação e versão nova, dados mantidos |
+| Android 1.0 publicada → 1.1 por cima | Agente mantido |
 | 3 contas reais no Mac, só leitura | 3 de 3 "Pronto" |
 
-**Nunca testado:** enviar mensagem e aprovar pedido no Muse real, login até o fim no Android, celular físico, atalhos de teclado, avisos do sistema e o download pelo navegador num Mac ou celular limpo. Método em [Medições](docs/MEDICOES.md).
+**Nunca testado:** enviar mensagem e aprovar pedido no Muse real, nome e avatar no Android com conta real, atualização no Android com uma chave verdadeira, celular físico, microfone e câmera, avisos do sistema e o download pelo navegador num aparelho limpo. Método em [Medições](docs/MEDICOES.md).
 
 ## A Meta pode suspender contas usadas assim
 
@@ -82,7 +104,8 @@ Nada é enviado nem aprovado sem um toque seu, e a leitura pode ser desligada. *
 
 - **Se a Meta redesenhar a página**, status, envio em massa e aprovações podem parar. A página oficial continua utilizável ali mesmo.
 - O app lê só a conversa aberta de cada agente. Pedido em outra conversa não aparece.
-- No Android não há avatar animado nem aviso com o app fechado, e é um agente por vez na tela.
+- **O Android ainda difere do Mac:** um agente por vez na tela (sem as colunas lado a lado), sem aviso de aprovação com o app fechado, sem número no ícone e sem atalhos de teclado. Reordenar é por toque longo, não arrastando.
+- O nome do agente é o que o Muse mostra. Com a leitura desligada, um agente novo fica como "Novo agente".
 - No Mac, 3 agentes custaram cerca de 30% de um núcleo e 1,9 GB de memória. "Pausar" libera a parte de um agente e mantém o login.
 - Entrar com Google ou com chave de acesso (passkey) pode falhar dentro do app.
 

@@ -4,6 +4,9 @@ import SwiftUI
 
 /// Uma conta do Muse. Guarda só apelido e cor: o login fica no cofre web isolado da conta.
 public nonisolated struct Conta: Codable, Identifiable, Hashable, Sendable {
+    /// Até o Muse dizer o nome do agente.
+    public static let semNome = "Novo agente"
+
     public let id: UUID
     public var nome: String
     public var cor: Cor
@@ -112,6 +115,7 @@ nonisolated struct Leitura: Codable, Sendable {
     let rascunho: Bool
     let pedidos: [Pedido]
     let avatar: String?
+    let nome: String?
 }
 
 public nonisolated enum Entrega: Equatable, Sendable {
