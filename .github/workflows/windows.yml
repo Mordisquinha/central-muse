@@ -16,7 +16,11 @@ env:
   DOTNET_CLI_UI_LANGUAGE: en
 jobs:
   provas:
-    runs-on: windows-latest
+    # Os motores do Windows 10 e do 11.
+    strategy:
+      fail-fast: false
+      matrix: { windows: [windows-2022, windows-2025] }
+    runs-on: ${{ matrix.windows }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
@@ -34,9 +38,9 @@ jobs:
           & (Get-ChildItem windows/Provas/bin -Recurse -Filter Provas.exe | Select-Object -First 1).FullName ensaio fotos
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: fotos-provas, path: fotos, if-no-files-found: ignore }
+        with: { name: "fotos-provas-${{ matrix.windows }}", path: fotos, if-no-files-found: ignore }
   instalador:
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5

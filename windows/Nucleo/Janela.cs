@@ -38,8 +38,11 @@ public sealed class Janela : Form
         BackColor = Casca.DefaultBackgroundColor;
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font("Segoe UI", 9F);
-        MinimumSize = new(820, 560);
-        Size = new(1320, 860);
+        // Medidas do desenho, na escala da tela, sem passar do tamanho dela.
+        var util = Screen.PrimaryScreen?.WorkingArea.Size ?? new(1280, 720);
+        Size NaEscala(int l, int a) => new(Math.Min(LogicalToDeviceUnits(l), util.Width), Math.Min(LogicalToDeviceUnits(a), util.Height));
+        MinimumSize = NaEscala(820, 560);
+        Size = NaEscala(1320, 860);
         StartPosition = FormStartPosition.CenterScreen;
         if (central.Ajustes.Janela is [var x, var y, var l, var a] && Screen.AllScreens.Any(t => t.WorkingArea.IntersectsWith(new(x + 40, y + 10, Math.Max(l - 80, 1), 30))))
             (StartPosition, Bounds) = (FormStartPosition.Manual, new(x, y, l, a));
@@ -247,7 +250,7 @@ public sealed class Janela : Form
     private async Task Atender(JsonElement m)
     {
         string T(string nome) => m.GetProperty(nome).GetString() ?? "";
-        Guid Id(string nome = "id") => m.TryGetProperty(nome, out var v) && v.TryGetGuid(out var g) ? g : default;
+        Guid Id(string nome = "id") => m.TryGetProperty(nome, out var v) && v.ValueKind == JsonValueKind.String && v.TryGetGuid(out var g) ? g : default;
         bool Sim(string nome) => m.GetProperty(nome).GetBoolean();
         var sessao = Central.Sessoes.GetValueOrDefault(Id());
         switch (T("acao"))

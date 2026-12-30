@@ -391,10 +391,15 @@ static class Provas
         Prova("mensagem escrita na moldura chega aos 3", central.Entregas.Values.All(e => e == Entrega.Enviado) && await NaCasca<string>(j, "document.getElementById('texto').value") == "");
         Fotografar(j, "enviado");
 
+        // Arrastar o primeiro agente para baixo do último, com os eventos do próprio navegador.
+        await NaCasca<JsonElement>(j, "(()=>{const l=[...document.querySelectorAll('#agentes .item')],d=new DataTransfer(),r=l[2].getBoundingClientRect(),o={bubbles:true,cancelable:true,dataTransfer:d,clientY:r.bottom-2};l[0].dispatchEvent(new DragEvent('dragstart',o));l[2].dispatchEvent(new DragEvent('dragover',o));l[2].dispatchEvent(new DragEvent('drop',o));l[0].dispatchEvent(new DragEvent('dragend',o))})()");
+        await Espera(0.5);
+        Prova("arrastar para o fim muda a ordem", string.Concat(central.Contas.Select(c => c.Nome[^1])) == "BCA" && await NaCasca<string>(j, "[...document.querySelectorAll('#agentes b')].map(b=>b.textContent.at(-1)).join('')") == "BCA", string.Join(',', central.Contas.Select(c => c.Nome)));
+
         // Teclado de verdade, com o foco dentro de uma página do agente.
         j.Mostrar();
         central.Ir(Tela.Agente, central.Contas[1].Id); await Espera(0.6);
-        paginas[1].Focus(); await Espera(0.4);
+        central.Sessoes[central.Contas[1].Id].Pagina!.Focus(); await Espera(0.4);
         SendKeys.SendWait("^+a"); await Espera(0.6);
         Prova("Ctrl+Shift+A abre as aprovações com o foco na página", central.Tela == Tela.Aprovacoes, central.Tela);
         SendKeys.SendWait("^2"); await Espera(0.6);
