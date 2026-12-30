@@ -7,16 +7,15 @@
 </p>
 <p align="center">Versão 1.1 · Android 10 ou mais novo · macOS 26 em Mac com chip da Apple</p>
 
-> **Este repositório é privado.** Os downloads só funcionam num navegador logado numa conta do GitHub **com acesso**. Sem login, o GitHub responde "404 Not Found".
+> **App não oficial, sem ligação com a Meta.** Os termos dela restringem automação e pedem uma conta por pessoa. Leia [os riscos](#a-meta-pode-suspender-contas-usadas-assim) antes de usar.
 
 O Central Muse junta várias contas do [Muse](https://muse.ai) num lugar só. Cada conta fica isolada. Você escreve uma vez para vários agentes e decide os pedidos de aprovação um por um.
 
 ## O APK instala pelo próprio celular
 
-1. No navegador do celular, entre no GitHub. O app do GitHub não basta: o login precisa ser no navegador.
-2. Toque em **[Baixar o APK](https://github.com/Mordisquinha/central-muse/releases/latest/download/Central-Muse.apk)**.
-3. Abra o arquivo baixado. O Android pede para permitir a instalação por esse navegador: permita.
-4. Abra o Central Muse, toque em **Adicionar agente** e entre na conta. **O nome vem do próprio Muse**, sem digitar.
+1. No celular, toque em **[Baixar o APK](https://github.com/Mordisquinha/central-muse/releases/latest/download/Central-Muse.apk)**. Não precisa de conta no GitHub.
+2. Abra o arquivo baixado. O Android pede para permitir a instalação por esse navegador: permita.
+3. Abra o Central Muse, toque em **Adicionar agente** e entre na conta. **O nome vem do próprio Muse**, sem digitar.
 
 Precisa do **Android System WebView** atualizado. Sem o recurso de perfis separados, o app se recusa a abrir contas em vez de misturá-las.
 
@@ -28,11 +27,11 @@ Precisa do **Android System WebView** atualizado. Sem o recurso de perfis separa
 
 | | Mac | Android |
 |---|---|---|
-| Acesso ao repositório privado | O [GitHub CLI](https://cli.github.com) já logado | Uma chave que você cria uma vez |
+| Acesso ao GitHub, na 1.1 | O [GitHub CLI](https://cli.github.com) já logado | Uma chave que você cria uma vez |
 | Depois de aceitar | Baixa, troca e reabre sozinho | Baixa e abre o instalador |
 | O que o sistema pede | Nada | **Confirmar a instalação, sempre** |
 
-**Criar a chave do Android** (o app mostra o botão **Ativar**):
+**Criar a chave do Android** (a 1.1 ainda pede; o botão é **Ativar**):
 1. No GitHub: **Settings > Developer settings > Fine-grained tokens > Generate new token**.
 2. Em **Repository access**, escolha só `central-muse`.
 3. Em **Permissions**, dê **Contents: Read-only**. Nada mais.
