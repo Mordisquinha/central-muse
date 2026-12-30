@@ -1,0 +1,12 @@
+.ferramentas/
+.build/
+.gradle/
+build/
+local.properties
+*.keystore
+.DS_Store
+/entrega/
+/assinatura/
+*.senha
+*.apk
+*.zip

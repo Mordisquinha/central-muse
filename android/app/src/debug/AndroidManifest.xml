@@ -1,0 +1,7 @@
+<!-- Só na versão de ensaio: permite http para a página de teste local. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:label="Central Muse (ensaio)" android:usesCleartextTraffic="true" tools:replace="android:label,android:usesCleartextTraffic">
+        <activity android:name=".Ensaio" android:exported="true" android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection" />
+    </application>
+</manifest>

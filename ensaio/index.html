@@ -1,0 +1,41 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Ensaio local</title>
+<!-- Página de TESTE. Não é o Muse e não vai dentro dos apps. -->
+<style>:root{color-scheme:light dark}body{font:15px -apple-system,Roboto,sans-serif;margin:0;padding:16px 16px 90px}
+.faixa{background:#fc3;color:#000;padding:6px 10px;border-radius:8px;font-weight:600}.c{border:1px solid #8885;border-radius:14px;padding:14px;margin:12px 0}
+form{position:fixed;bottom:12px;left:12px;right:12px;display:flex;gap:8px}textarea,.ed{flex:1;min-height:38px;border:1px solid #8888;border-radius:12px;padding:8px}.m{margin:8px 0}</style>
+<div class="faixa">PÁGINA DE ENSAIO, sem ligação com o Muse</div>
+<div role="search"><textarea aria-label="Buscar mensagens"></textarea></div>
+<div id="r"></div>
+<script>
+const q=new URLSearchParams(location.search), r=document.getElementById('r');
+window.registro=[];
+const nota=(x)=>registro.push(x);
+if(q.has('entrar')&&!document.cookie.includes('sessao=')){
+  r.innerHTML='<h2>Entre</h2><input type="email" autocomplete="username webauthn" aria-label="Email"><button data-pel-click="login_contact_continue_click">Continuar</button><button>Permitir</button><button>Negar</button>';
+}else{
+  const pedido=(t,d,bs)=>{const c=document.createElement('div');c.className='c';c.innerHTML=`<div><h3>${t}</h3><p>${d}</p></div><div class="a"></div>`;
+    bs.forEach(b=>{const e=document.createElement('button');e.textContent=b;e.onclick=()=>{nota(b+': '+t);c.remove()};c.lastChild.append(e,' ')});return c};
+  if(q.has('pedidos')){
+    r.append(pedido('Enviar e-mail para fornecedor','Assunto: orçamento de teste',['Permitir uma vez','Sempre permitir','Negar']));
+    r.append(pedido('Comprar passagem de teste','Total: R$ 0,00',['Confirmar','Cancelar']));
+  }
+  if(q.has('iguais')) for(let i=0;i<2;i++) r.append(pedido('Apagar arquivo temporário','pasta de teste',['Aprovar','Recusar']));
+  if(q.has('iscas')){
+    r.append(pedido('Usamos cookies','Aceite os cookies deste site',['Permitir todos','Recusar']));
+    const d=document.createElement('div');d.setAttribute('role','dialog');d.append(pedido('Sair da conversa atual?','Você perde o rascunho',['Confirmar','Cancelar']));r.append(d);
+    const o=pedido('Pedido escondido na tela','não deve aparecer',['Permitir','Negar']);o.style.display='none';r.append(o);
+  }
+  const f=document.createElement('form');
+  f.innerHTML=(q.get('campo')==='editavel'?'<div class="ed" contenteditable="true" role="textbox" aria-label="Mensagem para o Muse"></div>':'<textarea placeholder="Pergunte ao Muse"></textarea>')
+    +'<button type="button" aria-label="Anexar">+</button><button type="submit" aria-label="Enviar" disabled>↑</button>';
+  r.append(f);
+  if(q.has('avatar')){const v=document.createElement('video');Object.assign(v.dataset,{hatchMediaOwner:'avatar-layer',hatchAvatarLayer:'ready',hatchAvatarSlot:'current'});
+    window.trocarAvatar=(t)=>v.src=URL.createObjectURL(new Blob([t],{type:'video/mp4'}));trocarAvatar('avatar-de-ensaio-1');r.prepend(v)}
+  const c=f.firstElementChild,b=f.lastElementChild,val=()=>'value' in c?c.value:c.innerText;
+  if(q.has('rascunho')) c.value='texto que eu já tinha escrito';
+  if(q.has('trabalhando')){const p=document.createElement('button');p.setAttribute('aria-label','Parar');p.textContent='■';r.append(p)}
+  if(q.has('sembotao')) b.remove();
+  c.addEventListener('input',()=>setTimeout(()=>b.disabled=!val().trim(),150));
+  f.onsubmit=(e)=>{e.preventDefault();const t=val();nota('enviou: '+t);if(q.has('emperra'))return;const m=document.createElement('div');m.className='m';m.textContent=t;r.insertBefore(m,f);'value' in c?c.value='':c.textContent='';b.disabled=true};
+}
+</script></html>
