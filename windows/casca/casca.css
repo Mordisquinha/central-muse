@@ -1,0 +1,135 @@
+/* A moldura do app, no desenho do Mac. Só tema claro, de propósito. */
+:root{color-scheme:only light;--texto:#1d1d1f;--segundo:#6e6e73;--linha:#e3e3e8;--fundo:#f6f6f7;--tinta:#007aff;--laranja:#ff9500;
+  --sai:cubic-bezier(.23,1,.32,1);font:14px/1.35 "Segoe UI Variable Text","Segoe UI",-apple-system,system-ui,sans-serif;color:var(--texto)}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#fff;user-select:none;cursor:default}
+body{display:flex}
+.fora{position:absolute;width:0;height:0}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+symbol .cheio,.cheio>circle{fill:currentColor;stroke:none}
+symbol .claro{stroke:#fff;stroke-width:1.8}
+
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:default}
+button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);outline-offset:2px}
+button:disabled{opacity:.45}
+.vidro,.cheio.botao,button.cheio,.simples{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 18px;border-radius:18px;font-weight:500;white-space:nowrap;transition:background .15s,transform .12s var(--sai)}
+.vidro{background:#fff;box-shadow:0 0 0 1px var(--linha),0 1px 3px #0000000f}
+button.cheio{background:var(--tinta);color:#fff}
+button.cheio.perigo{background:#ff3b30}
+.simples{color:var(--tinta);padding:0 8px}
+.icone{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;color:#3a3a3c}
+button:active:not(:disabled){transform:scale(.97)}
+@media (hover:hover){.vidro:hover:enabled{background:#f1f1f4}button.cheio:hover:enabled{background:#0a6ce0}button.cheio.perigo:hover:enabled{background:#e02f25}.icone:hover{background:#0000000d}}
+
+/* Barra lateral */
+#lateral{width:256px;flex:none;display:flex;flex-direction:column;background:var(--fundo);border-right:1px solid var(--linha)}
+#lateral header{display:flex;align-items:center;gap:9px;padding:12px 10px 10px 18px;font-size:14px}
+#lateral header strong{flex:1;font-weight:600}
+#lugares{padding:0 10px}
+#lateral h2{font-size:12px;font-weight:600;color:var(--segundo);padding:18px 18px 6px}
+#agentes{flex:1;overflow-y:auto;padding:0 10px 10px}
+#lateral footer{padding:12px;display:grid;gap:8px}
+.item{display:flex;align-items:center;gap:11px;width:100%;padding:8px 9px;border-radius:9px;text-align:left}
+.item[aria-current=true]{background:#dfdfe4}
+@media (hover:hover){.item:hover:not([aria-current=true]){background:#ebebef}}
+.item .nomes{flex:1;min-width:0}
+.item small,.cabeca small{display:block;font-size:12px;color:var(--segundo)}
+.item b,.item small,.cabeca b,.cabeca small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item b,.cabeca b{display:block;font-weight:500}
+.item .conta{color:var(--segundo);font-variant-numeric:tabular-nums}
+.pedidos{background:var(--laranja);color:#000;font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px;font-variant-numeric:tabular-nums}
+.item.arrastando{opacity:.4}
+.item.antes{box-shadow:0 -2px 0 var(--tinta)}
+.item.depois{box-shadow:0 2px 0 var(--tinta)}
+
+/* Avatar: o vídeo que o próprio Muse usa, sobre a cor do agente */
+.avatar{--l:42px;position:relative;width:var(--l);height:var(--l);flex:none;border-radius:50%;background:linear-gradient(color-mix(in srgb,var(--c) 78%,#fff),var(--c));color:#fff;display:grid;place-items:center;font-weight:600;font-size:calc(var(--l)*.36)}
+.avatar video{position:absolute;inset:max(2px,7.5%);width:auto;height:auto;max-width:none;border-radius:50%;object-fit:cover;animation:surge .3s var(--sai)}
+.avatar video{width:calc(100% - 2*max(2px,7.5%));height:calc(100% - 2*max(2px,7.5%))}
+.avatar i{position:absolute;right:-1px;bottom:-1px;width:calc(var(--l)*.3);height:calc(var(--l)*.3);border-radius:50%;border:2px solid var(--atras,#f6f6f7);background:var(--p)}
+.avatar.pausada{filter:saturate(0)}
+.verde{--p:#34c759}.azul{--p:#007aff}.laranja{--p:#ff9500}.vermelho{--p:#ff3b30}.cinza{--p:#9aa0a6}
+.p34{--l:34px;--atras:#f7f7f8}.p64{--l:64px;--atras:#fff}
+@keyframes surge{from{opacity:0}}
+
+/* Conteúdo */
+main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+#topo{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px 8px 20px;border-bottom:1px solid var(--linha)}
+#topo>div:first-child{flex:1;min-width:0}
+h1{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#subtitulo{font-size:12px;color:var(--segundo)}
+#subtitulo:empty{display:none}
+#ferramentas{display:flex;gap:2px;background:#fff;border-radius:19px;padding:2px;box-shadow:0 0 0 1px var(--linha),0 1px 3px #0000000f}
+#ferramentas .icone{border-radius:17px}
+main>section{flex:1;min-height:0;position:relative}
+
+#mural{display:flex;gap:14px;padding:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:14px}
+.coluna{flex:1 0 330px;min-width:0;display:flex;flex-direction:column;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px var(--linha);scroll-snap-align:start;padding:2px 2px 14px;overflow:hidden}
+.coluna.pede{box-shadow:inset 0 0 0 2px var(--laranja)}
+.cabeca{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;background:#f7f7f8;border-bottom:1px solid var(--linha);border-radius:14px 14px 0 0}
+.cabeca>span:nth-child(2){flex:1;min-width:0}
+.palco{flex:1;min-height:0;position:relative}
+#agente .palco{position:absolute;inset:0}
+
+/* O que aparece no lugar da página */
+.nota{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:#fff}
+.nota>svg{width:44px;height:44px;color:#a1a1a6;stroke-width:1.1}
+.nota h3{font-size:18px;font-weight:600}
+.nota p{color:var(--segundo);max-width:400px;margin-bottom:6px}
+
+/* Mensagem para vários */
+#disparo{margin:0 14px 14px;align-self:center;width:calc(100% - 28px);max-width:860px;background:#f4f4f6;border-radius:24px;padding:14px;box-shadow:0 0 0 1px #0000000a}
+#fichas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:10px}
+.ficha{display:flex;align-items:center;gap:6px;flex:none;padding:5px 12px 5px 8px;border-radius:16px;background:#e9e9ed;font-size:13px;color:var(--segundo);transition:background .18s}
+.ficha.dentro{background:color-mix(in srgb,var(--c) 18%,#fff);color:var(--texto)}
+.ficha svg{color:var(--t,#8e8e93)}
+.ficha em{font-style:normal;color:var(--segundo)}
+.linha{display:flex;align-items:flex-end;gap:10px}
+textarea{flex:1;font:inherit;font-size:16px;line-height:22px;border:0;background:none;resize:none;outline:0!important;color:inherit;padding:7px 4px;max-height:190px;user-select:text}
+textarea::placeholder{color:#8a8a8f}
+.dupla{display:flex;border-radius:18px;background:var(--tinta);color:#fff;overflow:hidden}
+.dupla.parada{background:#e2e2e7;color:#8e8e93}
+.dupla button{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 14px;font-weight:500}
+.dupla button+button{padding:0 11px 0 9px;box-shadow:inset 1px 0 0 #0000001a}
+.dupla button:disabled{opacity:1}
+
+/* Aprovações */
+#aprovacoes{overflow-y:auto;padding:20px}
+.cartao{max-width:720px;margin:0 auto 14px;background:#f7f7f8;border-radius:20px;box-shadow:inset 0 0 0 1px var(--linha);padding:18px;display:grid;gap:12px;animation:chega .28s var(--sai)}
+.cartao .quem{display:flex;align-items:center;gap:10px}
+.cartao .quem b{flex:1;font-weight:600}
+.cartao time{font-size:12px;color:var(--segundo);font-variant-numeric:tabular-nums}
+.cartao h3{font-size:17px;font-weight:600;user-select:text;overflow-wrap:anywhere}
+.cartao .corpo{color:var(--segundo);white-space:pre-line;user-select:text;overflow-wrap:anywhere}
+.cartao .alerta{color:#b25000;font-size:13px}
+.cartao .botoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-end}
+.cartao .botoes .simples{margin-right:auto}
+@keyframes chega{from{opacity:0;transform:scale(.97)}}
+
+/* Primeira vez */
+.bolas{display:flex}.bolas span{width:76px;height:76px;border-radius:50%;border:4px solid #fff;margin-left:-18px;background:linear-gradient(color-mix(in srgb,var(--c) 78%,#fff),var(--c))}
+.bolas span:first-child{margin-left:0}
+#vazia h3{font-size:26px;margin-top:10px}
+#vazia p{font-size:15px;max-width:440px}
+#vazia p:last-child{font-size:13px;margin-top:14px}
+
+/* Janelinhas do app. As páginas saem da frente enquanto elas estão abertas. */
+#veu{position:fixed;inset:0;background:#00000038;display:grid;place-items:center;animation:surge .15s}
+.janela{width:400px;max-width:calc(100vw - 40px);max-height:calc(100vh - 40px);overflow-y:auto;background:#fff;border-radius:20px;padding:24px;box-shadow:0 20px 60px #0000003d;display:grid;gap:14px;animation:chega .2s var(--sai);outline:0}
+.janela h2{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.janela p{color:var(--segundo);user-select:text;overflow-wrap:anywhere}
+.janela .botoes{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.janela.centro{justify-items:center;text-align:center}
+.janela.centro .botoes{justify-self:stretch;justify-content:space-between}
+.paleta{display:grid;grid-template-columns:repeat(8,28px);gap:8px}
+.paleta button{width:28px;height:28px;border-radius:50%;background:linear-gradient(color-mix(in srgb,var(--c) 78%,#fff),var(--c));color:#fff;display:grid;place-items:center;font-size:14px;font-weight:700;text-shadow:0 1px 2px #0006}
+.livre{display:flex;align-items:center;gap:10px;color:var(--segundo)}
+.livre input{width:44px;height:28px;border:1px solid var(--linha);border-radius:8px;background:#fff;padding:2px}
+.opcao{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.opcao input{appearance:none;width:40px;height:24px;border-radius:12px;background:#d1d1d6;position:relative;transition:background .18s;flex:none}
+.opcao input::after{content:"";position:absolute;left:2px;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .18s var(--sai)}
+.opcao input:checked{background:#34c759}.opcao input:checked::after{transform:translateX(16px)}
+.opcao input:disabled{opacity:.45}
+.janela small{color:var(--segundo);font-size:12.5px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Version Condition="'$(Version)' == ''">1.1.0</Version>
+    <NeutralLanguage>pt-BR</NeutralLanguage>
+    <Company>Central Muse</Company>
+    <!-- Sem caminho de quem montou dentro do app publicado. -->
+    <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
+    <DebugType>none</DebugType>
+    <!-- Só as provas mudam a origem, e só na montagem: o app publicado não aceita outra. -->
+    <Origem Condition="'$(Origem)' == ''">https://api.github.com/repos/Mordisquinha/central-muse</Origem>
+    <!-- Deixa compilar no Mac, sem rodar. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+</Project>

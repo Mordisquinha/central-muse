@@ -1,0 +1,60 @@
+# Compila, prova e empacota a versão Windows num Windows de verdade.
+name: Windows
+on:
+  push:
+    branches: [main, 'windows-*']
+    paths: ['windows/**', 'compartilhado/**', 'ensaio/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_UI_LANGUAGE: en
+jobs:
+  provas:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - name: Windows no modo escuro
+        run: |
+          $c = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+          New-Item $c -Force | Out-Null
+          Set-ItemProperty $c AppsUseLightTheme 0 -Type DWord; Set-ItemProperty $c SystemUsesLightTheme 0 -Type DWord
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "resolução padrão: $_" }
+      - name: Provas contra a página de ensaio
+        run: |
+          dotnet build windows/Provas/Provas.csproj -c Release -v q
+          & (Get-ChildItem windows/Provas/bin -Recurse -Filter Provas.exe | Select-Object -First 1).FullName ensaio fotos
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: fotos-provas, path: fotos, if-no-files-found: ignore }
+  instalador:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - name: Inno Setup
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Monta o instalador publicado
+        run: ./windows/montar.ps1 -Versao 1.1
+      - uses: actions/upload-artifact@v4
+        with: { name: instalador, path: windows/saida/Central-Muse-Windows.exe, if-no-files-found: error }
+      - name: Monta dois instaladores de prova, que olham um servidor local
+        run: |
+          foreach ($v in '1.0.9', '1.1') { ./windows/montar.ps1 -Versao $v -Origem 'http://127.0.0.1:18099/repo' -Saida "$pwd\prova-$v" }
+      - name: Instala, avisa, atualiza e desinstala
+        run: |
+          New-Item fotos -ItemType Directory -Force | Out-Null
+          ./windows/provar-instalado.ps1 "$pwd\prova-1.0.9\Central-Muse-Windows.exe" "$pwd\prova-1.1\Central-Muse-Windows.exe" 18099 "$pwd\fotos"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: fotos-instalacao, path: fotos, if-no-files-found: ignore }

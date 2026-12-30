@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src https://avatares.centralmuse.example; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="only light">
+<title>Central Muse</title>
+<link rel="icon" href="icone.png">
+<link rel="stylesheet" href="casca.css">
+<svg class="fora" aria-hidden="true"><defs>
+  <symbol id="d-colunas" viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="M7.5 4v12M12.5 4v12"/></symbol>
+  <symbol id="d-selo" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="m6.8 10.2 2.2 2.2 4.2-4.6"/></symbol>
+  <symbol id="d-mais" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></symbol>
+  <symbol id="d-pontos" viewBox="0 0 20 20"><g class="cheio"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></g></symbol>
+  <symbol id="d-casa" viewBox="0 0 20 20"><path d="M3 9.5 10 3.5l7 6M5 8v8.5h3.5V12h3v4.5H15V8"/></symbol>
+  <symbol id="d-recarregar" viewBox="0 0 20 20"><path d="M16 10a6 6 0 1 1-1.8-4.3M16.2 2.8v3.4h-3.4"/></symbol>
+  <symbol id="d-expandir" viewBox="0 0 20 20"><path d="M8 3.5H3.5V8M12 16.5h4.5V12M3.8 3.8 8.4 8.4M16.2 16.2l-4.6-4.6"/></symbol>
+  <symbol id="d-enviar" viewBox="0 0 20 20"><path d="M10 16V4.5M5 9l5-5 5 5"/></symbol>
+  <symbol id="d-baixo" viewBox="0 0 20 20"><path d="m5.5 8 4.5 4.5L14.5 8"/></symbol>
+  <symbol id="d-baixar" viewBox="0 0 20 20"><path d="M10 3.5V13M5.5 9l4.5 4.5L14.5 9M4 16.5h12"/></symbol>
+  <symbol id="d-certo" viewBox="0 0 20 20"><circle class="cheio" cx="10" cy="10" r="8"/><path class="claro" d="m6.5 10.2 2.4 2.4 4.6-5"/></symbol>
+  <symbol id="d-vazio" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.2"/></symbol>
+  <symbol id="d-espera" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.2"/><g class="cheio"><circle cx="6.8" cy="10" r="1"/><circle cx="10" cy="10" r="1"/><circle cx="13.2" cy="10" r="1"/></g></symbol>
+  <symbol id="d-lapis" viewBox="0 0 20 20"><path d="m4 16 .8-3.4L13 4.4l2.6 2.6-8.2 8.2z"/></symbol>
+  <symbol id="d-atencao" viewBox="0 0 20 20"><path d="M10 3 18 16.5H2zM10 8v4M10 14.2v.1"/></symbol>
+  <symbol id="d-lua" viewBox="0 0 20 20"><path d="M15.5 12A6.5 6.5 0 0 1 8 4.500 6.500 6.500 0 1 0 15.500 12z"/></symbol>
+  <symbol id="d-semrede" viewBox="0 0 20 20"><path d="M2.500 8a11 11 0 0 1 15 0M5.500 11.300a6.500 6.500 0 0 1 9 0M10 15.200v.1M3.500 3.500l13 13"/></symbol>
+</defs></svg>
+<nav id="lateral" aria-label="Agentes">
+  <header><img src="icone.png" alt="" width="22" height="22"><strong>Central Muse</strong><button id="menu" class="icone" aria-label="Ajustes e versão"></button></header>
+  <div id="lugares"></div>
+  <h2>Agentes</h2>
+  <div id="agentes"></div>
+  <footer><button id="versao" class="cheio" hidden></button><button id="adicionar" class="vidro"></button></footer>
+</nav>
+<main>
+  <header id="topo"><div><h1 id="titulo"></h1><p id="subtitulo"></p></div><div id="ferramentas" hidden></div></header>
+  <section id="mural" hidden></section>
+  <section id="agente" hidden></section>
+  <section id="aprovacoes" hidden></section>
+  <section id="vazia" hidden></section>
+  <form id="disparo" hidden>
+    <div id="fichas"></div>
+    <div class="linha"><textarea id="texto" rows="1" spellcheck="true"></textarea>
+      <span class="dupla"><button id="enviar" type="submit"></button><button id="opcoes" type="button" aria-label="Outras formas de enviar"></button></span></div>
+  </form>
+</main>
+<div id="veu" hidden></div>
+<script src="casca.js"></script>
+</html>

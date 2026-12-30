@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>CentralMuse</AssemblyName>
+    <RootNamespace>CentralMuse</RootNamespace>
+    <ApplicationIcon>../icone.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Product>Central Muse</Product>
+    <AssemblyTitle>Central Muse</AssemblyTitle>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- O .NET vai junto: quem instala não precisa baixar mais nada. -->
+    <SelfContained>true</SelfContained>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Nucleo/Nucleo.csproj" />
+  </ItemGroup>
+</Project>

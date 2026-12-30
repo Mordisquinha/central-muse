@@ -76,6 +76,23 @@
 
   const trabalhando = () => botoes(document).some((b) => PARAR.test(rotulo(b)));
 
+  // ---------- O que o agente faz ----------
+
+  // O botão de parar só existe enquanto a resposta é escrita. Em tarefa longa o Muse mostra o estado
+  // na etiqueta do avatar: parado, ela traz só o nome; ocupado, traz também "está processando".
+  const REPOUSO = /^(conectad[oa]|connected|on-?line|dispon[ií]vel|available|(est[aá] |is )?(ocios[oa]|idle))$/i;
+  // Só verbo de ação conta como trabalho ("processando", "searching"). Outra palavra aparece, sem acender o azul.
+  const TRABALHO = /\p{L}(ndo|ing)(?!\p{L})/iu;
+  const INATIVO = /(inativ|inactiv|dormindo|sleeping|asleep|ausente|\baway\b|pausad|paused)/i;
+
+  function atividade() {
+    const p = document.querySelector('[data-hatch-avatar-accessory="status-pill"][aria-label]');
+    if (!p) return null;
+    const dono = limpo(p.getAttribute('aria-label')), tudo = limpo(p.textContent);
+    const t = limpo((tudo.startsWith(dono) ? tudo.slice(dono.length) : tudo).replace(/^[^\p{L}\p{N}]+/u, ''));
+    return t && t.length <= 60 && !REPOUSO.test(t) ? t : null;
+  }
+
   // ---------- Avatar ----------
 
   // O Muse desenha o avatar como um vídeo curto em loop e troca o vídeo conforme o que o agente faz.
@@ -180,9 +197,14 @@
       if (precisaEntrar()) return { versao: VERSAO, situacao: 'entrar', rascunho: false, pedidos: [] };
       const campo = campoDeMensagem();
       const lista = pedidos().map((p) => ({ ...p, opcoes: p.opcoes.map(({ _el, ...o }) => o) }));
-      const situacao = trabalhando() ? 'trabalhando' : campo ? 'pronto' : 'desconhecida';
-      return { versao: VERSAO, situacao, rascunho: !!campo && limpo(conteudo(campo)) !== '', pedidos: lista, avatar: avatar(), nome: nome() };
+      const faz = atividade();
+      const parado = !!faz && INATIVO.test(faz);
+      const situacao = trabalhando() || (faz && !parado && TRABALHO.test(faz)) ? 'trabalhando' : parado && campo ? 'inativo' : campo ? 'pronto' : 'desconhecida';
+      return { versao: VERSAO, situacao, rascunho: !!campo && limpo(conteudo(campo)) !== '', pedidos: lista, avatar: avatar(), nome: nome(), atividade: faz, pulso: ponte.pulso() };
     },
+
+    // Leitura mínima, várias vezes por segundo: quando muda, o app faz a leitura completa.
+    pulso: () => `${atividade() || ''}|${avatar() || ''}`,
 
     // Os bytes do vídeo do avatar, em base64. Só aceita o endereço que a própria página está usando.
     async baixarAvatar(endereco) {

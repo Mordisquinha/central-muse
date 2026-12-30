@@ -31,7 +31,10 @@ if(q.has('entrar')&&!document.cookie.includes('sessao=')){
   r.append(f);
   if(q.has('avatar')){const v=document.createElement('video');Object.assign(v.dataset,{hatchMediaOwner:'avatar-layer',hatchAvatarLayer:'ready',hatchAvatarSlot:'current'});
     window.trocarAvatar=(t)=>v.src=URL.createObjectURL(new Blob([t],{type:'video/mp4'}));trocarAvatar('avatar-de-ensaio-1');r.prepend(v)}
-  if(q.has('nome')){const p=document.createElement('div');p.dataset.hatchAvatarAccessory='status-pill';p.setAttribute('role','button');p.setAttribute('aria-label',q.get('nome'));p.textContent=q.get('nome')+' · Conectado';r.prepend(p)}
+  if(q.has('nome')){const p=document.createElement('div');p.dataset.hatchAvatarAccessory='status-pill';p.setAttribute('role','button');p.setAttribute('aria-label',q.get('nome'));
+    // Como no Muse: parado, a etiqueta traz só o nome; trabalhando, traz também o que o agente faz.
+    window.mudarEstado=(t)=>{p.innerHTML='<span></span>'+(t?'<div><span><svg></svg></span><span></span></div>':'');p.firstChild.textContent=q.get('nome');if(t)p.lastChild.lastChild.textContent=t};
+    mudarEstado(q.get('estado')||'');r.prepend(p)}
   if(q.has('video')){const v=document.createElement('video');Object.assign(v.dataset,{hatchMediaOwner:'avatar-layer',hatchAvatarLayer:'ready',hatchAvatarSlot:'current'});v.style.width='96px';
     fetch(q.get('video')).then(x=>x.blob()).then(x=>v.src=URL.createObjectURL(x));r.prepend(v)}
   const c=f.firstElementChild,b=f.lastElementChild,val=()=>'value' in c?c.value:c.innerText;
