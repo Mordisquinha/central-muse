@@ -1,0 +1,15 @@
+# A moldura do app Windows é uma página local: dá para provar em qualquer sistema, em segundos.
+name: Moldura
+on:
+  push:
+    branches: [main, 'windows-*']
+    paths: ['windows/casca/**', 'windows/Provas/moldura.mjs', '.github/workflows/moldura.yml']
+permissions:
+  contents: read
+jobs:
+  moldura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: node windows/Provas/moldura.mjs
