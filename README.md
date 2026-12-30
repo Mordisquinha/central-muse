@@ -84,6 +84,7 @@ No menu **Central Muse > Buscar atualização…** você procura na hora. Sem o 
 | Troca de telas no Mac | 6 de 6 |
 | Janela aparece ao abrir, fechar, minimizar e reabrir | 5 de 5 |
 | Lógica no Android, emulador | 15 de 15 |
+| Mac 1.0.9 → 1.1, pelo GitHub verdadeiro | Avisou, baixou, trocou e reabriu |
 | Android 1.1 → 1.2, com servidor que imita o GitHub | Aviso, permissão, confirmação e versão nova, dados mantidos |
 | Android 1.0 publicada → 1.1 por cima | Agente mantido |
 | 3 contas reais no Mac, só leitura | 3 de 3 "Pronto" |

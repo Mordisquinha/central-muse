@@ -8,6 +8,7 @@ Medido em 30/12/2026, num MacBook com M3 Pro (macOS 26.3) e num emulador Android
 | Troca de telas no Mac | `macos/provar.sh --fotos`, janela fora da tela | 6 de 6 |
 | App aberto tem janela | `macos/provar-abertura.sh` | 5 de 5 |
 | Lógica no Android | `android/provar.sh`, emulador | 15 de 15 |
+| Mac 1.0.9 → 1.1 | Cópia à parte, release verdadeira, clique no aviso | Baixou, trocou e reabriu com janela |
 | Android 1.1 → 1.2 | Servidor local imitando o GitHub privado, toques reais | Instalou; o arquivo foi baixado sem a chave no redirecionamento |
 | Android 1.0 → 1.1 | APK publicado, o novo instalado por cima | Agente mantido |
 | Chave errada no APK de release | GitHub verdadeiro | Recusada com mensagem, sem travar |
